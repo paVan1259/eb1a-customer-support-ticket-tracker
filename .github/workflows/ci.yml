@@ -1,0 +1,24 @@
+name: Build and syntax checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check backend syntax
+        run: |
+          cd server
+          for file in src/server.js src/seed.js src/models/*.js src/middleware/*.js src/routes/*.js; do node --check "$file"; done
+      - name: Install frontend dependencies
+        run: npm install --prefix client
+      - name: Build frontend
+        run: npm run build --prefix client
