@@ -20,5 +20,10 @@ jobs:
           for file in src/server.js src/seed.js src/models/*.js src/middleware/*.js src/routes/*.js; do node --check "$file"; done
       - name: Install frontend dependencies
         run: npm install --prefix client
+      - name: Summarize dependency audit
+        continue-on-error: true
+        run: |
+          npm audit --prefix client --json > /tmp/audit.json || true
+          node -e "const a=require('/tmp/audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name, v.severity, 'fixAvailable:', JSON.stringify(v.fixAvailable))"
       - name: Build frontend
         run: npm run build --prefix client
