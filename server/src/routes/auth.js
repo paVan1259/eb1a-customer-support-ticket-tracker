@@ -1,0 +1,5 @@
+import {Router} from 'express';import bcrypt from 'bcryptjs';import jwt from 'jsonwebtoken';import User from '../models/User.js';import {protect} from '../middleware/auth.js';
+const r=Router(),safe=u=>({id:u._id,name:u.name,email:u.email,role:u.role}),token=u=>jwt.sign({id:u._id},process.env.JWT_SECRET,{expiresIn:'7d'});
+r.post('/register',async(req,res,next)=>{try{const {name,email,password}=req.body;if(!name?.trim()||!email?.trim()||!password||password.length<8)return res.status(400).json({message:'Name, email and password (8+ chars) required'});const u=await User.create({name,email,password:await bcrypt.hash(password,12),role:'customer'});res.status(201).json({token:token(u),user:safe(u)});}catch(e){next(e)}});
+r.post('/login',async(req,res,next)=>{try{const u=await User.findOne({email:req.body.email?.toLowerCase().trim()}).select('+password');if(!u||!await bcrypt.compare(req.body.password||'',u.password))return res.status(401).json({message:'Invalid email or password'});res.json({token:token(u),user:safe(u)});}catch(e){next(e)}});
+r.get('/me',protect,(req,res)=>res.json({user:safe(req.user)}));export default r;
